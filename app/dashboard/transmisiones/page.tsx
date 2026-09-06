@@ -8,7 +8,7 @@ import { AnalysisStatus } from '@/components/ds/analysis-status'
 import { EmptyState } from '@/components/ds/empty-state'
 import { useDetections, useKpis } from '@/lib/api/hooks'
 import { getClipUrl } from '@/lib/api/mutations'
-import { CONFIDENCE_MAP, parseAirTime, HN_STATIONS, type ConfidenceLevel } from '@/lib/api/types'
+import { CONFIDENCE_MAP, parseAirTime, HN_STATIONS, stationName, stationType, type ConfidenceLevel } from '@/lib/api/types'
 
 const CONF_TABS: Array<{ key: string; label: string; confFilter?: ConfidenceLevel[] }> = [
   { key: 'all',        label: 'Todas' },
@@ -145,8 +145,8 @@ export default function TransmisionesPage() {
               {detections.map(r => {
                 const { time, date } = parseAirTime(r.air_time_hn)
                 const conf = CONFIDENCE_MAP[r.confidence_level]
-                const sourceName = HN_STATIONS[r.stream_id]?.name ?? r.stream_id
-                const sourceType = HN_STATIONS[r.stream_id]?.type ?? 'radio'
+                const sourceName = stationName(r.stream_id, r.stream_name)
+                const sourceType = stationType(r.stream_id, r.media_type)
                 const hasClip = !!r.clip_s3_key
                 const isPlaying = playingId === r.id
                 return (

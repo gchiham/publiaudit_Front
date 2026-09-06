@@ -5,7 +5,7 @@ import { Card } from '@/components/ds/card'
 import { Badge } from '@/components/ds/badge'
 import { AnalysisStatus } from '@/components/ds/analysis-status'
 import { useTimeline, useCampaigns, useKpis } from '@/lib/api/hooks'
-import { parseAirTime, HN_STATIONS, CONFIDENCE_MAP } from '@/lib/api/types'
+import { parseAirTime, stationName, stationType, CONFIDENCE_MAP } from '@/lib/api/types'
 import type { ConfidenceLevel } from '@/lib/api/types'
 
 // ── Helpers ───────────────────────────────────────────────────────────────
@@ -59,11 +59,11 @@ export default function TimelinePage() {
 
   if (timeline && timeline.medios && timeline.medios.length > 0) {
     sources = timeline.medios.map(src => {
-      const station = HN_STATIONS[src.stream_id]
+      const type = stationType(src.stream_id, src.media_type)
       return {
-        name:  station?.name ?? src.stream_id,
-        type:  station?.type ?? 'radio',
-        color: (station?.type ?? 'radio') === 'tv' ? 'var(--media-tv)' : 'var(--media-radio)',
+        name:  stationName(src.stream_id, src.stream_name),
+        type,
+        color: type === 'tv' ? 'var(--media-tv)' : 'var(--media-radio)',
         slug:  src.stream_id,
       }
     })

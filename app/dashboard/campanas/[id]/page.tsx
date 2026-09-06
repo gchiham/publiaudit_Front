@@ -18,7 +18,7 @@ import { getClipUrl } from '@/lib/api/mutations'
 import { EmptyState } from '@/components/ds/empty-state'
 import type { Ad } from '@/lib/api/types'
 import {
-  CONFIDENCE_MAP, parseAirTime, HN_STATIONS,
+  CONFIDENCE_MAP, parseAirTime, stationName, stationType,
   type CampaignStatus
 } from '@/lib/api/types'
 
@@ -221,8 +221,8 @@ export default function CampanaDetailPage() {
               {dets.map(r => {
                 const { time, date } = parseAirTime(r.air_time_hn)
                 const conf = CONFIDENCE_MAP[r.confidence_level]
-                const sourceName = HN_STATIONS[r.stream_id]?.name ?? r.stream_id
-                const sourceType = HN_STATIONS[r.stream_id]?.type ?? 'radio'
+                const sourceName = stationName(r.stream_id, r.stream_name)
+                const sourceType = stationType(r.stream_id, r.media_type)
                 const hasClip = !!r.clip_s3_key
                 const isPlaying = playingId === r.id
 
