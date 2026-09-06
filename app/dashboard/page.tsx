@@ -7,7 +7,7 @@ import { Badge } from '@/components/ds/badge'
 import { MediaTag } from '@/components/ds/media-tag'
 import { AnalysisStatus } from '@/components/ds/analysis-status'
 import { useKpis, useAiringsByMedium, useDetections } from '@/lib/api/hooks'
-import { CONFIDENCE_MAP, parseAirTime, HN_STATIONS } from '@/lib/api/types'
+import { CONFIDENCE_MAP, parseAirTime, stationName, stationType } from '@/lib/api/types'
 
 
 function AiringsSparkline({ series }: { series: number[] }) {
@@ -53,7 +53,7 @@ export default function DashboardPage() {
     return dt.toLocaleDateString('es', { day:'2-digit', month:'short', timeZone:'UTC' })
   }) ?? []
 
-  const channels = (medios ?? []).map(m => ({ slug: m.medio, name: HN_STATIONS[m.medio]?.name ?? m.medio, value: m.airings, type: HN_STATIONS[m.medio]?.type ?? 'radio' }))
+  const channels = (medios ?? []).map(m => ({ slug: m.medio, name: stationName(m.medio, m.stream_name), value: m.airings, type: stationType(m.medio, m.media_type) }))
 
   const totalChannels = channels.reduce((s, c) => s + c.value, 0)
   const recentDets    = detPage?.results ?? []
@@ -173,7 +173,8 @@ export default function DashboardPage() {
                   const isReal = 'air_time_hn' in r
                   const { time, date } = isReal ? parseAirTime(r.air_time_hn) : { time: r.time, date: r.date }
                   const conf = isReal ? CONFIDENCE_MAP[r.confidence_level as 'very_high'|'high'|'medium'|'low'] : { label: r.status === 'confirmed' ? 'Confirmada' : r.status === 'partial' ? 'Parcial' : 'En revisión', tone: r.status === 'confirmed' ? 'success' : r.status === 'partial' ? 'warning' : 'info' }
-                  const sourceName = isReal ? (HN_STATIONS[r.stream_id]?.name ?? r.stream_id) : r.source
+                  const sourceName = isReal ? stationName(r.stream_id, r.stream_name) : r.source
+                  const sourceType = isReal ? stationType(r.stream_id, r.media_type) : 'radio'
                   return (
                     <tr key={r.id}>
                       <td>
@@ -183,7 +184,7 @@ export default function DashboardPage() {
                         </div>
                       </td>
                       <td><div className="pa-cell-ad"><span className="pa-cell-ad__name" style={{fontSize:13}}>{isReal ? r.ad_name : r.ad}</span><span className="pa-cell-ad__id">{sourceName}</span></div></td>
-                      <td><span style={{fontSize:11,fontWeight:600,color:HN_STATIONS[r.stream_id]?.type==='tv'?'var(--media-tv)':'var(--media-radio)'}}>{HN_STATIONS[r.stream_id]?.type?.toUpperCase()??'RADIO'}</span></td>
+                      <td><span style={{fontSize:11,fontWeight:600,color:sourceType==='tv'?'var(--media-tv)':'var(--media-radio)'}}>{sourceType.toUpperCase()}</span></td>
                       <td><Badge tone={conf.tone as any}>{conf.label}</Badge></td>
                     </tr>
                   )

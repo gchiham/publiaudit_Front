@@ -47,9 +47,11 @@ export interface KpisResponse {
 }
 
 export interface AiringByMedium {
-  medio:      string   // slug: "xy_hrn", "hch_tv", etc.
-  airings:    number
-  score_prom: number
+  medio:       string   // slug: "xy_hrn", "hch_tv", etc.
+  stream_name: string
+  media_type:  MediaSourceType | null
+  airings:     number
+  score_prom:  number
 }
 
 // ── Clients (Anunciantes) ─────────────────────────────────────────────────
@@ -148,6 +150,8 @@ export interface Detection {
   ad_name:          string
   campaign_name:    string
   air_time_hn:      string          // ISO con offset -06:00 (Honduras)
+  stream_name:      string          // nombre real de la señal (viene del backend)
+  media_type:       MediaSourceType | null   // 'radio' | 'tv' — del backend, no adivinado
   ts_label:         string
   score:            number          // 0–100
   confidence_level: ConfidenceLevel
@@ -226,8 +230,10 @@ export interface TimelineAiring {
 }
 
 export interface TimelineMedio {
-  stream_id: string
-  airings:   TimelineAiring[]
+  stream_id:   string
+  stream_name: string
+  media_type:  MediaSourceType | null
+  airings:     TimelineAiring[]
 }
 
 export interface TimelineResponse {
@@ -312,25 +318,47 @@ export interface TenantPlan {
   ilimitado:            boolean
 }
 
-// ── Señales HN conocidas (16 en total) ───────────────────────────────────
+// ── Señales HN — SOLO RESPALDO ────────────────────────────────────────────
+// La fuente de verdad es la tabla media_sources del backend, que ahora viaja en
+// cada respuesta como stream_name / media_type. Esta constante quedó como red de
+// seguridad para respuestas viejas o cacheadas; usá stationName()/stationType(),
+// nunca la indexes directo. Si agregás una señal nueva, NO hace falta tocarla.
 
 export const HN_STATIONS: Record<string, { name: string; type: MediaSourceType }> = {
-  xy_hrn:          { name: 'XY HRN',          type: 'radio' },
-  xy_tgu:          { name: 'XY TGU',          type: 'radio' },
-  xy_sps:          { name: 'XY SPS',          type: 'radio' },
-  radio_satelite:  { name: 'Radio Satélite',  type: 'radio' },
-  fm_941:          { name: '94.1 FM',         type: 'radio' },
-  suave_fm:        { name: 'Suave FM',        type: 'radio' },
-  radio_america:   { name: 'Radio América',   type: 'radio' },
-  radio_globo:     { name: 'Radio Globo',     type: 'radio' },
-  radio_el_patio:  { name: 'Radio El Patio',  type: 'radio' },
-  radio_choluteca: { name: 'Radio Choluteca', type: 'radio' },
-  hch_tv:          { name: 'HCH TV',          type: 'tv'    },
-  teleceiba:       { name: 'TeleCeiba',       type: 'tv'    },
-  canal_11:        { name: 'Canal 11',        type: 'tv'    },
-  canal_6:         { name: 'Canal 6',         type: 'tv'    },
-  canal_5:         { name: 'Canal 5',         type: 'tv'    },
-  tsi:             { name: 'TSI',             type: 'tv'    },
+  xy_hrn:          { name: 'HRN',                  type: 'radio' },
+  xy_tgu:          { name: 'XY TGU',               type: 'radio' },
+  xy_sps:          { name: 'XY SPS',               type: 'radio' },
+  radio_satelite:  { name: 'Radio Satélite',       type: 'radio' },
+  fm_941:          { name: '94.1 FM',              type: 'radio' },
+  suave_fm_teg:    { name: 'Suave FM Tegucigalpa', type: 'radio' },
+  radio_america:   { name: 'Radio América',        type: 'radio' },
+  radio_globo:     { name: 'Radio Globo',          type: 'radio' },
+  radio_el_patio:  { name: 'Radio El Patio',       type: 'radio' },
+  radio_choluteca: { name: 'Radio Choluteca',      type: 'radio' },
+  hch_radio:       { name: 'HCH Radio',            type: 'radio' },
+  super_100:       { name: 'Super 100',            type: 'radio' },
+  radio_valle:     { name: 'Radio Valle',          type: 'radio' },
+  galaxia_21:      { name: 'Galaxia 21',           type: 'radio' },
+  congolon:        { name: 'Radio Congolón',       type: 'radio' },
+  hch_tv:          { name: 'HCH TV',               type: 'tv'    },
+  teleceiba:       { name: 'TeleCeiba',            type: 'tv'    },
+  canal_11:        { name: 'Canal 11',             type: 'tv'    },
+  canal_10:        { name: 'Canal 10',             type: 'tv'    },
+  canal_6:         { name: 'Canal 6',              type: 'tv'    },
+  canal_5:         { name: 'Canal 5',              type: 'tv'    },
+  telecadena:      { name: 'Telecadena 7/4',       type: 'tv'    },
+  tnh:             { name: 'TNH',                  type: 'tv'    },
+  tsi:             { name: 'TSI',                  type: 'tv'    },
+}
+
+/** Nombre de la señal: manda el backend; el catálogo local es respaldo. */
+export function stationName(streamId: string, apiName?: string | null): string {
+  return apiName || HN_STATIONS[streamId]?.name || streamId
+}
+
+/** Tipo de la señal: manda el backend; el catálogo local es respaldo. */
+export function stationType(streamId: string, apiType?: MediaSourceType | null): MediaSourceType {
+  return apiType || HN_STATIONS[streamId]?.type || 'radio'
 }
 
 // ── Helpers de mapeo ──────────────────────────────────────────────────────
